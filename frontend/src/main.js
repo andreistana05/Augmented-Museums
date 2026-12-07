@@ -1,32 +1,69 @@
-import {startCamera, takeSnapshot} from "./camera.js";
-import {identify} from "./api/js"
+import "../css/index.css";
+import { startCamera, takeSnapshot } from "./camera.js";
+import { identify } from "./api.js";
+import { initSheet, showExhibit, hideExhibit, showHint, hideHint } from "./ui.js";
 
-const video = document.querySelector("video");
-const startBtn = document.querySelector("#startBtn");
-const status = document.querySelector("#status");
+const MAX_VIEWS = 4;
+const ANGLES = [
+    "din fata",
+    "din partea stanga",
+    "din partea dreapta",
+    "usor din lateral si de sus",
+];
+
+const video = document.getElementById("video");
+const startBtn = document.getElementById("startBtn");
 const snapBtn = document.getElementById("snapBtn");
-const result = document.getElementById("result");
+
+let shots = [];
+let busy = false;
+
+function resetFlow() {
+    shots = [];
+    snapBtn.textContent = "Identifica";
+}
+
+initSheet({onClose: () => showHint("Indreapta camera spre un exponat.") });
 
 startBtn.addEventListener("click", async () => {
     try {
-        const mediaStream = await startCamera(video);
-        const settings = mediaStream.getVideoTracks()[0].getSettings();
-        status.textContent = `Camera pornita cu rezolutia: ${settings.width}x${settings.height}`;
+        await startCamera(video);
+        startBtn.hidden = true;
+        snapBtn.hidden = false;
+        showHint("Centreaza exponatul in cadru si apasa Identifica");
     } catch (err) {
-        status.textContent = `Eroare: ${err.name}: ${err.message}`;
-        console.error(`${err.name} : ${err.message}`);
+        showHint(`Eroare camera: ${err.name} - ${err.message}`);
     }
-})
+});
 
-snapBtn.addEventListener("click", async() => {
+snapBtn.addEventListener("click", async () => {
+    if (busy) return;
+    busy = true;
+    snapBtn.disabled = true;
     try {
-        result.textContent = "Se analizeaza...";
-        const blob = await takeSnapshot(video);
-        const r = await identify(blob);
-        result.textContent = r.known
-            ? `${r.exhibit.name} (scor ${r.score.toFixed(2)})\n${r.exhibit.description}`
-            : `Exponat necunoscut (cel mai bun scor: ${r.score.toFixed(2)})`;
+        hideExhibit();
+        shots.push(await takeSnapshot(video));
+        showHint("Se analizeaza...");
+
+        const r = await identify(shots);
+        console.log(r);
+
+        if (r.status === "identified") {
+            hideHint();
+            showExhibit(r.exhibit);
+            resetFlow();
+        } else if (shots.length < MAX_VIEWS) {
+            showHint(`Nu am recunoscut inca. Incearca ${ANGLES[shots.length]} ` + `(poza ${shots.length + 1} din ${MAX_VIEWS}).`);
+            snapBtn.textContent = "Mai fa o poza la exponat.";
+        } else {
+            showHint("Exponat nerecunoscut. Incearca din nou sau alege alt exponat.");
+            resetFlow();
+        }
     } catch (err) {
-        result.textContent = `Eroare: ${err.message}`;
+        showHint("Exponat nerecunoscut. Incearca din nou sau alege alt exponat.");
+        resetFlow();
+    } finally {
+        busy = false;
+        snapBtn.disabled = false;
     }
 });

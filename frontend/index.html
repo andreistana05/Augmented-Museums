@@ -8,10 +8,19 @@
     </head>
     <body>
         <video id="video" autoplay playsinline muted></video>
-        <button id="startBtn">Porneste camera</button>
-        <div id="status">Se asteapta camera</div>
-        <button id = "snapBtn">Identifica exponatul</button>
-        <pre id = "result"></pre>
+        <div id = "hint" hidden></div>
+        <div id = "controls">
+            <button id="startBtn">Porneste camera</button>
+            <button id="snapBtn hidden">Identifica</button>
+        </div>
+        
+        <section id = "sheet" hidden>
+            <button id = "closeBtn" aria-label="Inchide">x</button>
+            <h2 id = "sheetTitle"></h2>
+            <p id = "sheetDesc"></p>
+            <ul id = "sheetDetails" hidden></ul>
+            <button id = "moreBtn" hidden>Mai mult</button>
+        </section>
         <script type="module" src="./src/main.js"></script>
     </body>
 </html>
